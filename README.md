@@ -1,53 +1,272 @@
-# The more you help people learn, improve, and achieve new heights in their lives, the more you contribute to the Educational World.
+# Communication Buddy
 
-![Group 23](https://user-images.githubusercontent.com/78098329/165950326-db000636-8243-491a-852c-036c5d5c3807.svg)
+Real-time **facial + vocal emotion analysis** that checks whether your expression and voice are in sync — then returns practical feedback to help improve communication skills.
 
-## Inspiration
+Built for interview practice, public-speaking confidence, and private skill-building.
 
-- Nowadays, as a result of a lack of exposure to communication skills in youth, many individuals struggle with a lack of confidence and develop various phobias such as glossophobia and social phobia. 
-- We could solve this problem by providing them with a platform where they could practice and sharpen their communication skills. 
-- This application would allow them to practice their communication skills without anyone's interference and without feeling shy. 
-- The application could be very helpful to students from rural areas or anyone who wishes to improve his/her communication skills. 
-- This application could be useful for interview preparation, as facial emotions and pitch emotions are crucial in interviews. They should be in sync. These emotions are very important in cracking an interview. Our application could enhance those skills.
+[![Python](https://img.shields.io/badge/Python-3.7%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/Flask-Web%20App-000000?logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
+[![TensorFlow](https://img.shields.io/badge/TensorFlow-Keras-FF6F00?logo=tensorflow&logoColor=white)](https://www.tensorflow.org/)
+[![OpenCV](https://img.shields.io/badge/OpenCV-Computer%20Vision-5C3EE8?logo=opencv&logoColor=white)](https://opencv.org/)
+
+---
+
+## Why this project
+
+Many people struggle with confidence while speaking — especially in interviews or presentations. Facial emotion and voice tone often drift apart under stress (for example, a calm face with a nervous voice).
+
+**Communication Buddy** gives users a private practice space:
+
+1. Capture webcam + microphone input in real time  
+2. Predict facial emotion with a CNN  
+3. Predict vocal emotion with an LSTM on MFCC features  
+4. Compare both signals for **sync / mismatch**  
+5. Show a simple feedback report on the web UI  
+
+---
+
+## Highlights for recruiters
+
+| Focus | What this repo shows |
+| --- | --- |
+| Multimodal AI | Vision + audio emotion models working together |
+| Deep learning | CNN (FER-2013) and LSTM (TESS) training notebooks |
+| Real-time systems | OpenCV face detection + live microphone capture |
+| Full-stack delivery | Flask app, HTML/CSS templates, MJPEG video stream |
+| Product thinking | Feedback UX for interview / communication practice |
+| Team delivery | Built collaboratively under hackathon constraints |
+
+---
 
 ## What it does
 
-- This application analyzes the facial expression of users with voice modulation and checks whether they are perfectly in sync with each other or not.
-- Based on that, then it will generate a report which gives feedback to the user based on his communication skills. 
-- To make this application more user-friendly we have created an interactive website where users can use this functionality very easily. 
-- We provide frequent feedback so that users can interpret the results appropriately and try to improve their communication skills over time.
+- Detects one of four emotions from the face: **Fear, Happiness, Sadness, Neutral**
+- Detects matching emotion classes from voice modulation
+- Aggregates predictions over a session and compares facial vs vocal majority labels
+- Renders a results page with human-readable feedback and a sync verdict
+- Provides a marketing-style landing page so the model is usable without opening notebooks
 
-## How we built it
+### Emotion sync logic (runtime)
 
-- Using CNN, we have trained a facial expression recognition model on the FER-2013 dataset, which uses the input of human faces to predict emotions based on facial expressions.
-- LSTM is used to build a model that detects emotion from voice modulation. To train the model we used the Toronto emotional speech set (TESS).
-- We are taking input from users' webcams and microphones and checking whether both of them are in sync with each other. 
-- It generates a report containing feedback to the user, along with suggestions for improvement.
+During a session, face and speech predictions are appended to `face_result.txt` and `speech_result.txt`.  
+On `/result`, the app takes the **most frequent** label from each stream and checks:
 
+- **In sync** → facial majority == vocal majority  
+- **Not in sync** → labels differ (useful interview-feedback signal)
 
-## Challenges we ran into
+---
 
-- It was a bit difficult to run two machine learning models simultaneously in real-time.
-- Creating a robust machine learning algorithm that can be used in real-time is another challenging task.
-- It was pretty challenging to integrate the models in the website with a user interface with the capability of considering inputs from the users and then displaying the results after processing those inputs.
+## System architecture
 
-## Accomplishments that we're proud of
-- We are proud that we were able to capture audio and video and process them simultaneously. 
-- This project has helped us to learn GitHub and apply that knowledge on a Professional level. We were able to build this application in 48 hours which was challenging but it makes us proud to have a look at what we have developed. 
-- The most important thing for us is that students will be able to use our application and improve their verbal and nonverbal communication skills.
+```text
+Webcam frame                     Microphone clip (~1s)
+     │                                  │
+     ▼                                  ▼
+Haar Cascade face ROI            WAV recording
+     │                                  │
+  48×48 grayscale                    MFCC (40)
+     │                                  │
+ face_model.h5 (CNN)             speech_model.h5 (LSTM)
+     │                                  │
+ Facial emotion label            Vocal emotion label
+     └──────────────┬───────────────────┘
+                    ▼
+           Sync check + report
+                    ▼
+         Flask templates (result.html)
+```
 
-## What we learned
+---
 
-- Applying CNN and LSTM to real-life problems. 
-- Basics of Image and Audio processing and their applications. 
-- Implementation of two Deep Learning algorithms simultaneously in the real-time software application.
-- Deployment of models using flask on web applications 
-- Embedding the OpenCV window in the web page in real-time 
+## Models
 
-## What's next for Communication buddy
+### 1) Facial emotion — CNN
 
-- Here in this application, we planning to bring a functionality like a user can give his sentence and we could be - suggesting him better vocabulary which would make him stand out from the rest of the crowd.
-- We also have plans to add some features like text to emotion detection for premium members and prepare a mobile application for Communication Buddy. 
-- One of the main functionalities that we will be trying to integrate is the identification of the body language of the user.
-- The way in which a person appears while conversing with another person matters to create a good impression since not only the way in which we talk is important but how we communicate is also one of the most essential factors. 
-- The motive will be to detect the body language of the user and accordingly provide feedback.
+| Item | Detail |
+| --- | --- |
+| Dataset | [FER-2013](https://www.kaggle.com/datasets/msambare/fer2013) |
+| Selected classes | Fear, Happiness, Sadness, Neutral |
+| Input | 48×48 grayscale face crop |
+| Architecture | Conv2D stack (64→128→256→512) + BatchNorm + Dropout + Dense(4, softmax) |
+| Training | Adam, categorical cross-entropy, EarlyStopping + ReduceLROnPlateau, ~40 epochs max |
+| Artifact | `face_model.h5` |
+| Notebook | `Facial_emotion_detection.ipynb` |
+| Approx. val accuracy | ~**67%** (saved training run; early-stopped) |
+
+### 2) Speech emotion — LSTM
+
+| Item | Detail |
+| --- | --- |
+| Dataset | [TESS — Toronto Emotional Speech Set](https://tspace.library.utoronto.ca/handle/1807/24487) |
+| Features | 40 MFCCs via `librosa` (3s audio window) |
+| Architecture | LSTM(123) → Dense(64) → Dense(32) → Dense(4, softmax) |
+| Training | Adam, categorical cross-entropy, 100 epochs, batch size 100 |
+| Artifact | `speech_model.h5` |
+| Notebook | `speech_emotion_detection.ipynb` |
+| Approx. final val accuracy | ~**90%+** on the notebook validation split |
+
+> Training metrics are taken from saved notebook outputs and can vary with environment / data split.
+
+---
+
+## Repository map
+
+| Path | Role |
+| --- | --- |
+| `app.py` | Flask server: live stream, prediction loop, results route |
+| `Facial_emotion_detection.ipynb` | Train / export facial CNN |
+| `speech_emotion_detection.ipynb` | Train / export speech LSTM |
+| `real_time_testing.ipynb` | Desktop OpenCV prototype for dual-model inference |
+| `face_model.h5` / `speech_model.h5` | Saved Keras models |
+| `haarcascade_frontalface_default.xml` | OpenCV face detector |
+| `templates/` | Landing, live-predict, and results pages |
+| `static/` | CSS, JS, images |
+| `docs/` | Project report PDF |
+| `requirements.txt` | Environment freeze from the original build machine |
+
+---
+
+## Tech stack
+
+- **Backend:** Python, Flask  
+- **Vision:** OpenCV, TensorFlow / Keras CNN  
+- **Audio:** sounddevice, wavio, librosa (MFCC), Keras LSTM  
+- **Frontend:** HTML5, CSS, JavaScript  
+- **Experimentation:** Jupyter Notebooks / Google Colab  
+
+---
+
+## Quick start
+
+### 1) Clone
+
+```bash
+git clone https://github.com/avinashdhakne/Communication-Buddy.git
+cd Communication-Buddy
+```
+
+### 2) Create a virtual environment
+
+```bash
+python -m venv .venv
+# Windows
+.venv\Scripts\activate
+# macOS / Linux
+source .venv/bin/activate
+```
+
+### 3) Install dependencies
+
+The checked-in `requirements.txt` is a full environment freeze. For a leaner local setup, start with:
+
+```bash
+pip install -r requirements-minimal.txt
+```
+
+Or install the pinned freeze if you want maximum reproducibility with the original environment:
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4) Run the app
+
+```bash
+python app.py
+```
+
+Open **http://localhost:5000**
+
+Typical flow:
+
+1. Landing page (`/`)  
+2. Start camera session (`/predict` → live MJPEG at `/camera`)  
+3. View feedback report (`/result`)
+
+### Hardware needed
+
+- Webcam  
+- Microphone  
+- Allow browser / OS permissions for both
+
+---
+
+## Project structure
+
+```text
+Communication-Buddy/
+├── app.py
+├── requirements.txt
+├── requirements-minimal.txt      # proposed addition
+├── face_model.h5
+├── speech_model.h5
+├── haarcascade_frontalface_default.xml
+├── Facial_emotion_detection.ipynb
+├── speech_emotion_detection.ipynb
+├── real_time_testing.ipynb
+├── templates/
+│   ├── index.html
+│   ├── index1.html
+│   └── result.html
+├── static/
+│   ├── css/
+│   ├── js/
+│   └── image/
+└── docs/
+    └── AI_Application_to_Help_You_Improve_Your_Communication_Skill.pdf
+```
+
+---
+
+## Skills demonstrated
+
+- End-to-end ML product: data → model → inference → UI  
+- Multimodal signal fusion (face + voice)  
+- Real-time media pipelines (camera frames + short audio clips)  
+- Classical CV (Haar cascades) combined with deep learning  
+- Audio feature engineering (MFCC)  
+- Flask deployment of TensorFlow models  
+- Collaborative hackathon-to-portfolio delivery  
+
+---
+
+## Limitations
+
+- Runs best on a local machine with camera/mic access (not a fully cloud-hosted streaming demo)
+- Emotion set is limited to four classes for practical sync comparison
+- Majority-vote sync is a simple heuristic, not a calibrated confidence score
+- Some paths / model filenames in experimental notebooks differ from the Flask app artifacts — use the `.h5` files at repo root for app runtime
+- Educational / prototype feedback system — not a clinical or professional assessment tool
+
+---
+
+## Roadmap ideas
+
+- Vocabulary / phrasing suggestions from spoken text  
+- Body-language cues in addition to face + voice  
+- Text-to-emotion insights  
+- Mobile client  
+- Cleaner cloud deployment with browser MediaStream APIs  
+
+---
+
+## Team
+
+| Name | GitHub |
+| --- | --- |
+| Avinash Dhakne | [@avinashdhakne](https://github.com/avinashdhakne) |
+| Devanshu Kishor Dalal | [@devanshukd04](https://github.com/devanshukd04) |
+| Yash Gaherwar | [@yashgaherwar](https://github.com/yashgaherwar) |
+| Tanishq Deshpande | [@tanishq252](https://github.com/tanishq252) |
+
+Further reading: [`docs/AI_Application_to_Help_You_Improve_Your_Communication_Skill.pdf`](docs/AI_Application_to_Help_You_Improve_Your_Communication_Skill.pdf)
+
+---
+
+## License
+
+No license file is currently attached. Consider adding an **MIT** (or similar) `LICENSE` if you want others to reuse the project freely.
+
+---
+
+*If this helped you practice or inspired a similar multimodal project, a star is appreciated.*
